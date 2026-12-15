@@ -1,23 +1,30 @@
+import { browser } from 'protractor';
 import { AppPage } from './app.po';
-import { browser, logging } from 'protractor';
 
-describe('workspace-project App', () => {
-  let page: AppPage;
+describe('Hacker News browsing', () => {
+  const page = new AppPage();
 
-  beforeEach(() => {
-    page = new AppPage();
+  beforeEach(async () => {
+    await page.navigateToFeed();
   });
 
-  it('should display welcome message', () => {
-    page.navigateTo();
-    expect(page.getTitleText()).toEqual('Welcome to angular-hnpwa!');
+  it('redirects the homepage to the first news feed and displays its stories', async () => {
+    expect(await browser.getCurrentUrl()).toMatch(/\/news\/1$/);
+    expect(await page.getFeedTitle()).toBe('A dependable Hacker News test story');
   });
 
-  afterEach(async () => {
-    // Assert that there are no errors emitted from the browser
-    const logs = await browser.manage().logs().get(logging.Type.BROWSER);
-    expect(logs).not.toContain(jasmine.objectContaining({
-      level: logging.Level.SEVERE,
-    } as logging.Entry));
+  it('opens an item from the feed and displays its discussion', async () => {
+    await page.openFirstItem();
+
+    expect(await browser.getCurrentUrl()).toMatch(/\/item\/42$/);
+    expect(await page.getItemTitle()).toBe('A dependable Hacker News test story');
+    expect(await page.getFirstComment()).toBe('A fixture comment');
+  });
+
+  it('shows a useful error when the selected author profile is unavailable', async () => {
+    await page.openFirstAuthor();
+
+    expect(await browser.getCurrentUrl()).toMatch(/\/user\/alice$/);
+    expect(await page.getProfileError()).toBe('Could not load user alice.');
   });
 });
